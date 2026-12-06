@@ -83,16 +83,14 @@ body { padding-top: 70px; }
 /* Menu below 992px: a narrow vertical dropdown under the button */
 .site-header .navbar-collapse { position: absolute; top: 100%; inset-inline-start: clamp(24px, 5vw, 80px); min-width: 260px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 4px 16px; background: var(--c-panel); border: 1px solid var(--c-border); border-top: 0; border-radius: 0 0 16px 16px; box-shadow: 0 12px 30px rgba(30, 70, 54, .18); }
 .site-header .nav-link:hover { color: var(--c-leaf); text-decoration: underline; }
-/* 992px and up: logo on the text line, menu button out in the gutter, and the menu is a side panel
-   on the right that pushes the page over (body.menu-open, set in main.js), so it never covers content
-   and can stay open while learning */
+/* 992px and up: logo on the text line, menu button out in the gutter, and the menu is a full-height
+   side panel that slides over the right gutter (and the menu button) without moving the page; it can stay open */
 :root { --menu-w: 280px; }
 @media (min-width: 992px) {
   .site-header .navbar-toggler { position: absolute; inset-inline-start: calc(clamp(24px, 5vw, 80px) - 52px); width: 44px; padding: 0; }
-  .site-header .navbar-collapse, .site-header .collapsing { position: fixed; top: 70px; bottom: 0; inset-inline-start: 0; width: var(--menu-w); height: auto !important; max-height: none; transition: none; padding: 16px 24px; border: 0; border-inline-end: 1px solid var(--c-border); border-radius: 0; box-shadow: none; }
+  .site-header .navbar-collapse, .site-header .collapsing { position: fixed; top: 0; bottom: 0; z-index: 1; inset-inline-start: 0; width: var(--menu-w); height: auto !important; max-height: none; transition: none; padding: 16px 24px; border: 0; border-inline-end: 1px solid var(--c-border); border-radius: 0; box-shadow: 0 0 30px rgba(30, 70, 54, .25); }
+  .site-header .btn-close { width: 44px; height: 44px; padding: 0; background-size: 16px; }
   .site-header .navbar-collapse .nav-link { font-size: 20px; }
-  body.menu-open { padding-inline-start: var(--menu-w); }
-  .menu-open .site-header { padding-inline-start: var(--menu-w); }
 }
 .navbar-brand { font-family: var(--font-head); font-weight: 700; color: var(--c-dark); }
 .nav-link { color: var(--c-dark); font-weight: 500; }

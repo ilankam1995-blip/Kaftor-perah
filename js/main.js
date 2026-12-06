@@ -518,11 +518,13 @@ const setSunMode = (on) => {
 sunToggle.addEventListener('click', () => setSunMode(!document.documentElement.classList.contains('sun-mode')));
 try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* storage blocked: start in normal mode */ }
 
-// Menu: from 992px it is a side panel that pushes the page and may stay open (body.menu-open);
+// Menu: from 992px it is a side panel that may stay open (closed by its own X button);
 // on smaller screens it is a dropdown, so it closes after a link is chosen
 const wideMenu = window.matchMedia('(min-width: 992px)');
-$('mainNav').addEventListener('show.bs.collapse', () => document.body.classList.add('menu-open'));
-$('mainNav').addEventListener('hide.bs.collapse', () => document.body.classList.remove('menu-open'));
+// Keyboard users: after the panel closes, return focus to the menu button
+$('mainNav').addEventListener('hidden.bs.collapse', () => {
+  if ($('mainNav').contains(document.activeElement)) document.querySelector('.navbar-toggler').focus();
+});
 document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
   if (!wideMenu.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
 }));
