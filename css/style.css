@@ -5,18 +5,21 @@
   --c-cream: #FBF3EA;
   --c-panel: #FFFCF6;     /* uniform section panels */
   --c-border: #EADFCB;
-  --c-red: #B4232E;       /* closing line only; never on buttons (red reads as an error) */
-  --c-red-dark: #8A1B25;  /* hover, errors, focus */
-  --c-blush: #FBE1DD;
-  --c-pink: #E07F7A;      /* decorative only */
+  --c-mint: #E2EEE5;      /* chips, soft highlights */
+  --c-sky: #A8D4E6;       /* buttons: light blue (no red anywhere, red reads as an error) */
+  --c-sky-hover: #8EC5DB;
+  --c-sky-pale: #EAF5FA;  /* secondary buttons, sorting zones */
+  --c-sky-edge: #3D7E9A;  /* button/zone borders, 3:1+ on the cream panels */
+  --c-red-dark: #8A1B25;  /* wrong-answer marks and form errors only */
+  --c-blush: #FBE1DD;     /* wrong-answer background only */
   --font-head: "Rubik", "Heebo", sans-serif;
   /* Bootstrap overrides so components inherit the brand look */
   --bs-body-font-family: "Heebo", system-ui, sans-serif;
   --bs-body-color: #2B2B2B;
   --bs-border-color: var(--c-border);
   --bs-link-color-rgb: 30, 70, 54;
-  --bs-link-hover-color-rgb: 138, 27, 37;
-  --bs-success-bg-subtle: #E2EEE5;
+  --bs-link-hover-color-rgb: 47, 107, 79;
+  --bs-success-bg-subtle: var(--c-mint);
   --bs-success-text-emphasis: #24372A;
   --bs-success-border-subtle: #9DB394;
   --bs-danger-bg-subtle: var(--c-blush);
@@ -51,17 +54,19 @@ p { line-height: 1.7; }
 }
 @media (max-width: 1320px) { .panel { margin-inline: 12px; } }
 .narrow { max-width: 920px; }
+.scroll-target { scroll-margin-top: 90px; } /* in-section nav targets clear the fixed nav */
 
 /* Typography */
 .section-title, .card-title-text, .hero-title, .closing-line { font-family: var(--font-head); color: var(--c-dark); }
 .section-title { font-size: clamp(1.9rem, 4vw, 2.6rem); margin-bottom: 1.25rem; }
 .lead-text { font-size: clamp(1.05rem, 1.6vw, 1.2rem); max-width: 760px; }
-.chip { background: var(--c-blush); color: var(--c-red-dark); font-size: .9rem; padding: .45em 1em; }
+.chip { background: var(--c-mint); color: var(--c-dark); font-size: .9rem; padding: .45em 1em; }
 
 /* Brand buttons built on Bootstrap's button variables */
-/* Green primary buttons: no red on any button */
-.btn-brand { --bs-btn-bg: var(--c-leaf); --bs-btn-border-color: var(--c-leaf); --bs-btn-color: #FFF; --bs-btn-hover-bg: var(--c-dark); --bs-btn-hover-border-color: var(--c-dark); --bs-btn-hover-color: #FFF; --bs-btn-active-bg: var(--c-dark); --bs-btn-active-border-color: var(--c-dark); --bs-btn-disabled-bg: var(--c-leaf); --bs-btn-disabled-border-color: var(--c-leaf); --bs-btn-active-color: #FFF; font-weight: 700; min-height: 48px; }
-.btn-ghost { --bs-btn-color: var(--c-dark); --bs-btn-border-color: var(--c-dark); --bs-btn-hover-bg: var(--c-dark); --bs-btn-hover-color: #FFF; --bs-btn-active-bg: var(--c-dark); --bs-btn-active-color: #FFF; border-width: 2px; font-weight: 700; min-height: 44px; }
+/* Light-blue buttons: filled = main action, pale = secondary; dark-green text 6.6:1 */
+.btn-brand, .btn-ghost { --bs-btn-color: var(--c-dark); --bs-btn-border-color: var(--c-sky-edge); --bs-btn-hover-color: var(--c-dark); --bs-btn-hover-bg: var(--c-sky-hover); --bs-btn-hover-border-color: var(--c-sky-edge); --bs-btn-active-color: var(--c-dark); --bs-btn-active-bg: var(--c-sky-hover); --bs-btn-active-border-color: var(--c-sky-edge); --bs-btn-disabled-color: var(--c-dark); --bs-btn-disabled-border-color: var(--c-sky-edge); border-width: 2px; font-weight: 700; min-height: 44px; }
+.btn-brand { --bs-btn-bg: var(--c-sky); --bs-btn-disabled-bg: var(--c-sky); min-height: 48px; }
+.btn-ghost { --bs-btn-bg: var(--c-sky-pale); --bs-btn-disabled-bg: var(--c-sky-pale); }
 /* Touch targets at least 44px (WCAG 2.5.5, course requirement) */
 .navbar-toggler, .sun-toggle { min-width: 44px; min-height: 44px; }
 .form-select { min-height: 44px; }
@@ -116,13 +121,13 @@ body { padding-top: 70px; }
 .care-video { max-height: min(360px, 60vh); object-fit: contain; }
 .compare-table thead th { background: var(--c-dark); color: #FFF; }
 .compare-table th, .compare-table td { padding: 14px 16px; }
-.accordion { --bs-accordion-active-bg: var(--c-blush); --bs-accordion-active-color: var(--c-dark); --bs-accordion-btn-focus-box-shadow: none; }
+.accordion { --bs-accordion-active-bg: var(--c-mint); --bs-accordion-active-color: var(--c-dark); --bs-accordion-btn-focus-box-shadow: none; }
 .accordion-button { font-weight: 700; color: var(--c-dark); }
 
 /* ===== Sorting game: every list is a grid, so drop areas fill their zone ===== */
 .sort-list { display: grid; gap: 12px; align-content: start; }
 .sort-pool { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); min-height: 60px; }
-.zone { border: 2px dashed var(--c-pink); border-radius: 16px; background: #FDF1EE; padding: 16px; }
+.zone { border: 2px dashed var(--c-sky-edge); border-radius: 16px; background: var(--c-sky-pale); padding: 16px; }
 .zone-list { min-height: 220px; }
 @media (min-width: 992px) { .sort-card { cursor: grab; } }
 .sort-card.is-correct { border: 2px solid var(--c-dark); background: var(--bs-success-bg-subtle); }
@@ -139,7 +144,7 @@ fieldset { border: 1px solid var(--c-border); border-radius: 16px; padding: 16px
 legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 
 /* ===== Summary ===== */
-.closing-line { font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; color: var(--c-red); }
+.closing-line { font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; color: var(--c-leaf); }
 
 /* ===== Media queries ===== */
 @media (max-width: 991.98px) {
@@ -165,8 +170,8 @@ html.sun-mode { font-size: 125%; --bs-body-color: #000; --bs-secondary-color: #0
 .sun-mode .closing-line { color: #000; }
 .sun-mode .zone { background: #FFF; border: 3px dashed #000; }
 .sun-mode .case-option { border-color: #000; }
-.sun-mode .btn-brand { --bs-btn-hover-bg: #000; --bs-btn-hover-border-color: #000; --bs-btn-active-bg: #000; }
+.sun-mode .btn-brand, .sun-mode .btn-ghost { --bs-btn-color: #000; --bs-btn-border-color: #000; --bs-btn-hover-border-color: #000; border-width: 3px; }
 .sun-mode :focus-visible { outline-width: 4px !important; }
-.sun-toggle[aria-pressed="true"] { background: var(--c-dark); color: #FFF; }
+.sun-toggle[aria-pressed="true"] { --bs-btn-bg: var(--c-sky); }
 /* Very narrow phones: icon only on screen, the label stays for screen readers */
 @media (max-width: 399.98px) { .sun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
