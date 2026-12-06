@@ -79,7 +79,7 @@ body { padding-top: 70px; }
 .site-header { font-size: 16px; --bs-navbar-padding-y: 8px; --bs-navbar-brand-font-size: 20px; --bs-navbar-toggler-padding-y: 4px; --bs-navbar-toggler-padding-x: 12px; --bs-navbar-toggler-font-size: 20px; --bs-nav-link-padding-y: 10px; }
 .sun-toggle { min-height: 44px; padding: 6px 16px; font-size: 16px; }
 /* Same width and side padding as the panels, so the menu button lines up with the section text */
-.nav-inner { flex: 1 1 auto; position: relative; max-width: 1280px; margin-inline: auto; padding-inline: calc(clamp(24px, 5vw, 80px) + 1px); } /* +1px = panel border */
+.nav-inner { flex: 1 1 auto; position: relative; max-width: 1280px; margin-inline: auto; padding-inline: calc(clamp(24px, 5vw, 80px) + 1px) 0; } /* right: text line (+1px panel border); left: the panel edge, where the contrast button sits */
 /* Menu below 992px: a narrow vertical dropdown under the button */
 .site-header .navbar-collapse { position: absolute; top: 100%; inset-inline-start: clamp(24px, 5vw, 80px); min-width: 260px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 4px 16px; background: var(--c-panel); border: 1px solid var(--c-border); border-top: 0; border-radius: 0 0 16px 16px; box-shadow: 0 12px 30px rgba(30, 70, 54, .18); }
 .site-header .nav-link:hover { color: var(--c-leaf); text-decoration: underline; }
