@@ -68,13 +68,16 @@ p { line-height: 1.7; }
 .btn-brand { --bs-btn-bg: var(--c-sky); --bs-btn-disabled-bg: var(--c-sky); min-height: 48px; }
 .btn-ghost { --bs-btn-bg: var(--c-sky-pale); --bs-btn-disabled-bg: var(--c-sky-pale); }
 /* Touch targets at least 44px (WCAG 2.5.5, course requirement) */
-.navbar-toggler, .sun-toggle { min-width: 44px; min-height: 44px; }
+.navbar-toggler { min-width: 44px; min-height: 44px; }
 .form-select { min-height: 44px; }
 
 /* ===== Header & footer ===== */
 .site-header { background: var(--c-panel); border-bottom: 1px solid var(--c-border); }
 /* The nav is fixed-top, so the page starts below it (navbar height: brand 44px logo + paddings) */
 body { padding-top: 70px; }
+/* Nav sizes in px, so sunlight mode (125% text) does not stretch the bar or its buttons */
+.site-header { font-size: 16px; --bs-navbar-padding-y: 8px; --bs-navbar-brand-font-size: 20px; --bs-navbar-toggler-padding-y: 4px; --bs-navbar-toggler-padding-x: 12px; --bs-navbar-toggler-font-size: 20px; --bs-nav-link-padding-y: 10px; }
+.sun-toggle { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
 .navbar-brand { font-family: var(--font-head); font-weight: 700; color: var(--c-dark); }
 .nav-link { color: var(--c-dark); font-weight: 500; }
 .logo { width: 44px; height: 44px; flex-shrink: 0; }
@@ -160,7 +163,7 @@ legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 
 /* ===== Sunlight mode: high contrast and larger text for reading outdoors (toggled by #sunToggle) ===== */
 html.sun-mode { font-size: 125%; --bs-body-color: #000; --bs-secondary-color: #000; --bs-border-color: #000; --c-dark: #000; --c-leaf: #0B3D24; --c-panel: #FFF; --c-cream: #FFF; --c-border: #000; }
-.sun-mode body { background: #FFF; padding-top: 84px; }
+.sun-mode body { background: #FFF; }
 .sun-mode body::before { display: none; }
 .sun-mode .panel { box-shadow: none; border-width: 3px; }
 .sun-mode .photo-panel { background: #FFF; min-height: 0; }
@@ -171,7 +174,6 @@ html.sun-mode { font-size: 125%; --bs-body-color: #000; --bs-secondary-color: #0
 .sun-mode .zone { background: #FFF; border: 3px dashed #000; }
 .sun-mode .case-option { border-color: #000; }
 .sun-mode .btn-brand, .sun-mode .btn-ghost { --bs-btn-color: #000; --bs-btn-border-color: #000; --bs-btn-hover-border-color: #000; border-width: 3px; }
+.sun-mode .navbar-toggler { border: 2px solid #000; }
 .sun-mode :focus-visible { outline-width: 4px !important; }
 .sun-toggle[aria-pressed="true"] { --bs-btn-bg: var(--c-sky); }
-/* Very narrow phones: icon only on screen, the label stays for screen readers */
-@media (max-width: 399.98px) { .sun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

@@ -517,3 +517,8 @@ const setSunMode = (on) => {
 };
 sunToggle.addEventListener('click', () => setSunMode(!document.documentElement.classList.contains('sun-mode')));
 try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* storage blocked: start in normal mode */ }
+
+// Hamburger menu on every screen: close it after a link is chosen so it does not cover the section
+document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
+  if (window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
+}));
