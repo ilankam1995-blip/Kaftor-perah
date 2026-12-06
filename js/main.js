@@ -518,7 +518,11 @@ const setSunMode = (on) => {
 sunToggle.addEventListener('click', () => setSunMode(!document.documentElement.classList.contains('sun-mode')));
 try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* storage blocked: start in normal mode */ }
 
-// Hamburger menu on every screen: close it after a link is chosen so it does not cover the section
+// Menu: from 992px it is a side panel that pushes the page and may stay open (body.menu-open);
+// on smaller screens it is a dropdown, so it closes after a link is chosen
+const wideMenu = window.matchMedia('(min-width: 992px)');
+$('mainNav').addEventListener('show.bs.collapse', () => document.body.classList.add('menu-open'));
+$('mainNav').addEventListener('hide.bs.collapse', () => document.body.classList.remove('menu-open'));
 document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
-  if (window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
+  if (!wideMenu.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
 }));
