@@ -507,3 +507,13 @@ $('submitUnit').addEventListener('click', () => {
   if (lms.canSave && !saved) $('submitFeedback').firstChild.classList.add('is-error');
 });
 updateSubmitState();
+
+// Sunlight mode: high-contrast, larger text for reading outdoors; remembered between visits
+const sunToggle = $('sunToggle');
+const setSunMode = (on) => {
+  document.documentElement.classList.toggle('sun-mode', on);
+  sunToggle.setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('kp-sun-mode', on ? '1' : '0'); } catch (e) { /* storage blocked: mode lasts this visit only */ }
+};
+sunToggle.addEventListener('click', () => setSunMode(!document.documentElement.classList.contains('sun-mode')));
+try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* storage blocked: start in normal mode */ }

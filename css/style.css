@@ -5,7 +5,7 @@
   --c-cream: #FBF3EA;
   --c-panel: #FFFCF6;     /* uniform section panels */
   --c-border: #EADFCB;
-  --c-red: #B4232E;       /* buttons, eyebrows */
+  --c-red: #B4232E;       /* closing line only; never on buttons (red reads as an error) */
   --c-red-dark: #8A1B25;  /* hover, errors, focus */
   --c-blush: #FBE1DD;
   --c-pink: #E07F7A;      /* decorative only */
@@ -27,9 +27,11 @@
 }
 
 /* ===== Base ===== */
-body { background: #F3EEE6 url("../images/jungle-wallpaper.jpg") repeat; background-size: clamp(780px, 90vw, 1280px) auto; }
+body { background: #F3EEE6; }
+/* Wallpaper: one fixed, non-repeating layer, so no tile seam ever shows; panels scroll over it */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("../images/jungle-wallpaper.jpg") center / cover no-repeat; }
 p { line-height: 1.7; }
-:focus-visible { outline: 3px solid var(--c-red-dark) !important; outline-offset: 3px; box-shadow: none !important; }
+:focus-visible { outline: 3px solid var(--c-dark) !important; outline-offset: 3px; box-shadow: none !important; }
 .text-brand { color: var(--c-dark); }
 .skip-link { z-index: 1040; } /* above the fixed nav */
 .photo { aspect-ratio: 16 / 9; object-fit: cover; height: auto; width: 100%; border-radius: var(--bs-border-radius-lg); }
@@ -57,10 +59,11 @@ p { line-height: 1.7; }
 .chip { background: var(--c-blush); color: var(--c-red-dark); font-size: .9rem; padding: .45em 1em; }
 
 /* Brand buttons built on Bootstrap's button variables */
-.btn-brand { --bs-btn-bg: var(--c-red); --bs-btn-color: #FFF; --bs-btn-hover-bg: var(--c-red-dark); --bs-btn-hover-color: #FFF; --bs-btn-active-bg: var(--c-red-dark); --bs-btn-active-color: #FFF; font-weight: 700; min-height: 48px; }
+/* Green primary buttons: no red on any button */
+.btn-brand { --bs-btn-bg: var(--c-leaf); --bs-btn-border-color: var(--c-leaf); --bs-btn-color: #FFF; --bs-btn-hover-bg: var(--c-dark); --bs-btn-hover-border-color: var(--c-dark); --bs-btn-hover-color: #FFF; --bs-btn-active-bg: var(--c-dark); --bs-btn-active-border-color: var(--c-dark); --bs-btn-disabled-bg: var(--c-leaf); --bs-btn-disabled-border-color: var(--c-leaf); --bs-btn-active-color: #FFF; font-weight: 700; min-height: 48px; }
 .btn-ghost { --bs-btn-color: var(--c-dark); --bs-btn-border-color: var(--c-dark); --bs-btn-hover-bg: var(--c-dark); --bs-btn-hover-color: #FFF; --bs-btn-active-bg: var(--c-dark); --bs-btn-active-color: #FFF; border-width: 2px; font-weight: 700; min-height: 44px; }
 /* Touch targets at least 44px (WCAG 2.5.5, course requirement) */
-.navbar-toggler { min-width: 44px; min-height: 44px; }
+.navbar-toggler, .sun-toggle { min-width: 44px; min-height: 44px; }
 .form-select { min-height: 44px; }
 
 /* ===== Header & footer ===== */
@@ -142,5 +145,28 @@ legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 @media (max-width: 991.98px) {
   .photo-panel { background-image: linear-gradient(rgba(255, 252, 246, .88), rgba(255, 252, 246, .88)), var(--panel-photo); }
 }
+/* Phones: calm, blurred "glass" wallpaper and no hero photo, so the panels stay easy to read */
+@media (max-width: 767.98px) {
+  body::before { inset: -24px; filter: blur(8px) brightness(1.08); opacity: .55; }
+  .hero { background: var(--c-panel); min-height: 0; }
+}
 @media (max-width: 575.98px) { .logo { width: 36px; height: 36px; } body { padding-top: 62px; } }
 @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
+
+/* ===== Sunlight mode: high contrast and larger text for reading outdoors (toggled by #sunToggle) ===== */
+html.sun-mode { font-size: 125%; --bs-body-color: #000; --bs-secondary-color: #000; --bs-border-color: #000; --c-dark: #000; --c-leaf: #0B3D24; --c-panel: #FFF; --c-cream: #FFF; --c-border: #000; }
+.sun-mode body { background: #FFF; padding-top: 84px; }
+.sun-mode body::before { display: none; }
+.sun-mode .panel { box-shadow: none; border-width: 3px; }
+.sun-mode .photo-panel { background: #FFF; min-height: 0; }
+.sun-mode .site-header { border-bottom: 3px solid #000; }
+.sun-mode .site-footer { background: #000; }
+.sun-mode .chip { background: #FFF; color: #000; border: 2px solid #000; }
+.sun-mode .closing-line { color: #000; }
+.sun-mode .zone { background: #FFF; border: 3px dashed #000; }
+.sun-mode .case-option { border-color: #000; }
+.sun-mode .btn-brand { --bs-btn-hover-bg: #000; --bs-btn-hover-border-color: #000; --bs-btn-active-bg: #000; }
+.sun-mode :focus-visible { outline-width: 4px !important; }
+.sun-toggle[aria-pressed="true"] { background: var(--c-dark); color: #FFF; }
+/* Very narrow phones: icon only on screen, the label stays for screen readers */
+@media (max-width: 399.98px) { .sun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
