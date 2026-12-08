@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&amp;family=Rubik:wght@500;700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
-  <link rel="stylesheet" href="css/style.css?v=2.12.0">
+  <link rel="stylesheet" href="css/style.css?v=2.13.0">
 </head>
 <body>
   <a href="#main" class="skip-link visually-hidden-focusable position-absolute top-0 end-0 m-2 p-2 bg-white rounded">דילוג לתוכן הראשי</a>
@@ -52,7 +52,11 @@
       </div>
     </nav>
 
-    <!-- LMS notice: shown by JS outside the LMS or in review mode -->
+    <!-- Practice mode (client request, stage 3): shown by JS only when the unit runs outside the LMS -->
+    <p id="practiceNote" class="practice-note" hidden>
+      <span><strong>מצב תרגול:</strong> אתם לא מחוברים למערכת הלמידה, ולכן הציון לא נשמר בה. התשובות נשמרות רק בדפדפן הזה.</span>
+      <button type="button" id="resetAnswers" class="btn btn-ghost btn-sm rounded-pill">התחלה מחדש</button>
+    </p>
 
     <!-- Hero -->
     <section id="top" class="panel photo-panel hero d-flex align-items-center" aria-labelledby="heroTitle">
@@ -429,6 +433,8 @@
         </div>
         <button type="button" id="submitUnit" class="btn btn-brand btn-lg rounded-pill px-5" aria-describedby="submitHint submitMissing" disabled>הגשת הלומדה</button>
         <div id="submitFeedback" class="w-100 text-start" aria-live="polite"></div>
+        <!-- Summary file for a talk with the nursery staff (client request, stage 3); opens with the submit button -->
+        <button type="button" id="downloadSummary" class="btn btn-ghost rounded-pill px-4" disabled>הורדת סיכום התשובות</button>
       </div>
     </section>
   </main>
@@ -451,7 +457,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <!-- pipwerks SCORM 1.2 wrapper (unchanged); must load before main.js -->
-  <script src="js/SCORM_API_wrapper.js?v=2.12.0"></script>
-  <script src="js/main.js?v=2.12.0"></script>
+  <script src="js/SCORM_API_wrapper.js?v=2.13.0"></script>
+  <script src="js/main.js?v=2.13.0"></script>
 </body>
 </html>

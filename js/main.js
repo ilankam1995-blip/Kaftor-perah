@@ -14,7 +14,7 @@ function showNote(container, html) {
 }
 
 /* ===== SCORM 1.2 connection (milestone 1: connect, learner name, outside-LMS behavior) ===== */
-// No banner inside the unit: outside the LMS or in review mode, only the final submit message says nothing was sent
+// Outside the LMS a short practice line sits under the nav (client request, stage 3); answers are kept in this browser
 const LMS_TEXT = { fallbackName: 'לומדת/לומד יקר/ה' };
 // connected: init succeeded · canSave: connected and not in review/browse mode · ended: quit already called
 const lms = { connected: false, canSave: false, ended: false, wasPassed: false, startedAt: Date.now(), unitSent: false };
@@ -102,15 +102,9 @@ function sendScore(score) {
 const resultOf = (ratio) => (ratio === 1 ? 'correct' : ratio === 0 ? 'wrong' : String(Math.round(ratio * 100) / 100));
 
 initLms();
+$('practiceNote').hidden = lms.canSave;
 window.addEventListener('pagehide', endLmsSession);
 window.addEventListener('beforeunload', endLmsSession);
-
-// Completion flags per part (LMS reporting happens on the closing-case submit and the questionnaire)
-const progress = { mystery: false, sorting: false, closing: false, habits: false };
-function reportProgress(part) {
-  progress[part] = true;
-  updateSubmitState();
-}
 
 /* ===== Mystery case: first question shows at once, clues can be revealed any time ===== */
 const clues = [
@@ -142,6 +136,7 @@ const steps = [
 let clueCount = 1;
 let step = 0;
 let answered = false; // one answer per question: "what you answered stands"
+let mysteryPicks = []; // option index per step in the current round (restored after a refresh)
 
 function renderClues() {
   $('clueList').innerHTML = clues.slice(0, clueCount).map((c) => `<li class="list-group-item">${c}</li>`).join('');
@@ -164,6 +159,7 @@ $('caseOptions').addEventListener('click', (e) => {
   const btn = e.target.closest('.case-option');
   if (!btn || answered) return;
   answered = true;
+  mysteryPicks[step] = Number(btn.dataset.index);
   const options = steps[step].options;
   const option = options[btn.dataset.index];
   const good = options.find((o) => o.good);
@@ -182,13 +178,13 @@ $('caseOptions').addEventListener('click', (e) => {
   const last = step === steps.length - 1;
   $('caseNext').hidden = last;
   $('caseRestart').hidden = !last;
-  if (last) reportProgress('mystery');
+  if (last) updateSubmitState();
 });
 
 $('nextClue').addEventListener('click', () => { clueCount++; renderClues(); });
 $('caseNext').addEventListener('click', () => { step++; renderStep(); $('caseLegend').focus(); });
 $('caseRestart').addEventListener('click', () => {
-  clueCount = 1; step = 0;
+  clueCount = 1; step = 0; mysteryPicks = [];
   $('caseRestart').hidden = true;
   renderClues();
   renderStep();
@@ -291,9 +287,9 @@ $('checkSort').addEventListener('click', () => {
   });
   // Report the first full check only, readable in the LMS: "card number (page order): category"
   const pairs = (keyOf) => cards.map((c, i) => `${i + 1}: ${categories[keyOf(c)]}`).join('; ');
-  firstTry.sorting ??= { response: pairs(choiceOf), pattern: pairs((c) => c.dataset.answer), correct };
+  firstTry.sorting ??= { response: pairs(choiceOf), pattern: pairs((c) => c.dataset.answer), correct, choices: cards.map(choiceOf) };
   updateSubmitState();
-  if (correct === cards.length) reportProgress('sorting');
+  if (correct === cards.length) updateSubmitState();
   $('sortFeedback').innerHTML = `<p class="small fw-bold m-0">מיינתם נכון ${correct} מתוך ${cards.length} מקרים.</p>`;
   $('sortShow').hidden = false;
 });
@@ -390,6 +386,8 @@ const habitTips = {
   }
 };
 
+let habitsTips = null; // last tips shown, for the summary file
+
 // Closing case: graded questions (correct / partial / wrong)
 const quiz = { cause: 'under', checks: ['soil', 'weight'] };
 function gradeQuiz() {
@@ -414,6 +412,7 @@ form.addEventListener('submit', (e) => {
     tips[kind].push(text);
   }));
   if (+$('plantCount').value > 5) tips.improve.push('עם כמה צמחים, בדקו כל עציץ בנפרד. כל צמח, עציץ ומיקום מתייבשים בקצב אחר.');
+  habitsTips = tips;
   const list = (items) => `<ul class="mb-0">${items.map((t) => `<li>${t}</li>`).join('')}</ul>`;
   const name = $('plantName').value.trim();
   showFeedback($('habitsFeedback'), 'light border',
@@ -421,7 +420,7 @@ form.addEventListener('submit', (e) => {
     (tips.keep.length ? `<p class="fw-bold mb-1 mt-3">מה כבר עובד</p>${list(tips.keep)}` : '') +
     (tips.improve.length ? `<p class="fw-bold mb-1 mt-3">מה כדאי לשפר</p>${list(tips.improve)}` : '<p class="mt-3 mb-0">ההרגלים שלכם כבר מצוינים. המשיכו כך!</p>') +
     '<p class="small mt-3 mb-0">הטיפים כלליים ולא מאבחנים צמח מסוים. אם הצמח נראה חולה, פנו לצוות המשתלה.</p>');
-  reportProgress('habits');
+  updateSubmitState();
   firstTry.habits ??= [ // only the first valid submission goes to the report (sent with the unit)
       { id: 'Q06_habits_plant_name', type: 'fill-in', response: name, result: 'neutral' },
       { id: 'Q07_habits_number_of_plants', type: 'numeric', response: $('plantCount').value.trim(), result: 'neutral' },
@@ -454,8 +453,7 @@ closingForm.addEventListener('submit', (e) => {
     input.closest('.form-check').classList.toggle('is-miss', !rightOf(input) && input.checked);
   });
   showNote($('closingFeedback'), 'מחסור במים: השקיה לא סדירה ליד מקור חום מייבשת את האדמה מהר. כדי לא לבלבל עם השקיית יתר, בודקים את האדמה בעומק פרק אצבע ואת משקל העציץ.');
-  progress.quizScore = result.score;
-  reportProgress('closing');
+  updateSubmitState();
 });
 
 /* ===== Unit submit: enabled after one attempt in every part; sends everything once ===== */
@@ -471,6 +469,7 @@ function updateSubmitState() {
   if (lms.unitSent) return;
   const missing = PARTS.filter(([, , done]) => !done());
   $('submitUnit').disabled = missing.length > 0;
+  $('downloadSummary').disabled = missing.length > 0;
   $('submitHint').textContent = missing.length
     ? 'הכפתור ייפתח אחרי שתנסו כל חלק ביחידה.'
     : 'ניסיתם את כל החלקים. אפשר להגיש.';
@@ -503,6 +502,7 @@ $('submitUnit').addEventListener('click', () => {
       : '<strong>משהו השתבש והלומדה לא נשלחה.</strong> צלמו את המסך ופנו למרצה.';
   $('submitHint').textContent = '';
   $('submitMissing').hidden = true;
+  $('downloadSummary').disabled = false;
   showNote($('submitFeedback'), note);
   if (lms.canSave && !saved) $('submitFeedback').firstChild.classList.add('is-error');
 });
@@ -593,3 +593,76 @@ signDots.forEach((d, i) => d.addEventListener('click', () => showSign(i)));
 document.querySelectorAll('.signs-arrow').forEach((a) => a.addEventListener('click', () => showSign(signIndex + +a.dataset.step)));
 $('signsCards').addEventListener('scroll', markSign, { passive: true });
 markSign();
+
+/* ===== Summary file: answers and right/wrong per question, no grade (client request, stage 3) ===== */
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mark = (ratio) => (ratio === 1 ? '✓ נכון' : ratio ? '◐ נכון בחלקו' : '✗ לא נכון');
+function buildSummary() {
+  const row = (q, mine, right, ratio) => `<tr><th>${esc(q)}</th><td>${esc(mine)}</td><td>${esc(right)}</td><td>${mark(ratio)}</td></tr>`;
+  const { mystery: [m1, m2], sorting: sort, closing } = firstTry;
+  const sortRows = cards.map((c, i) => row(`מקרה ${i + 1}: ${c.querySelector('.card-text').textContent.trim()}`,
+    categories[sort.choices[i]], categories[c.dataset.answer], +(sort.choices[i] === c.dataset.answer))).join('');
+  const habits = ['when', 'check', 'light', 'pot'].map((q) => `<li>${esc(document.querySelector(`[name="${q}"]`).closest('fieldset').querySelector('legend').textContent)}: ${esc(answerText(q))}</li>`).join('');
+  const tips = habitsTips ? [...habitsTips.keep, ...habitsTips.improve].map((t) => `<li>${esc(t)}</li>`).join('') : '';
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סיכום: מה העלה מספר לנו?</title>
+<style>body{font-family:Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#000;line-height:1.6}table{border-collapse:collapse;width:100%;margin-bottom:24px}th,td{border:1px solid #555;padding:8px;text-align:start;vertical-align:top}thead th{background:#1E4636;color:#fff}</style></head><body>
+<h1>סיכום התשובות: מה העלה מספר לנו?</h1><p>משתלת כפתור ופרח · ${new Date().toLocaleString('he-IL')}</p>
+<p>הסיכום מציג את הניסיון הראשון בכל שאלה. אפשר להביא אותו לשיחה עם צוות המשתלה.</p>
+<table><thead><tr><th>שאלה</th><th>התשובה שלי</th><th>התשובה המתאימה</th><th>תוצאה</th></tr></thead><tbody>
+${row('תיק הצמח המסתורי: מה כדאי לבדוק קודם?', m1.response, m1.pattern, +m1.ok)}
+${row('תיק הצמח המסתורי: מה הגורם הסביר?', m2.response, m2.pattern, +m2.ok)}
+${sortRows}
+${row('מקרה לסיום: מה הגורם הסביר?', closing.cause, closing.causePattern, +closing.causeOk)}
+${row('מקרה לסיום: מה כדאי לבדוק?', closing.checks, closing.checksPattern, closing.checksScore)}
+</tbody></table>
+<h2>ההרגלים שלי (${esc($('plantName').value.trim())}, ${esc($('plantCount').value.trim())} צמחים)</h2><ul>${habits}</ul>
+${tips ? `<h2>טיפים בשבילי</h2><ul>${tips}</ul>` : ''}
+<p>הטיפים כלליים ולא מאבחנים צמח מסוים. אם הצמח נראה חולה, פנו לצוות המשתלה.</p></body></html>`;
+}
+$('downloadSummary').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([buildSummary()], { type: 'text/html;charset=utf-8' }));
+  link.download = 'kaftor-perah-summary.html';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+/* ===== Practice mode only: keep answers through a refresh in this browser (client request, stage 3) ===== */
+// Inside the LMS nothing is stored, so a new LMS attempt always starts clean
+const STORE_KEY = 'kp-answers-v1';
+let resetting = false; // stops the pending save from writing the answers back before the reload
+const fields = [...document.querySelectorAll('#closingForm input, #habitsForm input')];
+function saveAnswers() {
+  if (lms.canSave || resetting) return;
+  const state = { clueCount, step, mysteryPicks, firstTry, sort: cards.map((c) => c.querySelector('select').value), unitSent: lms.unitSent,
+    fields: fields.map((f) => (f.type === 'radio' || f.type === 'checkbox' ? f.checked : f.value)) };
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: answers last this visit only */ }
+}
+function restoreAnswers() {
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* storage blocked or bad data: start clean */ }
+  if (lms.canSave || !state) return;
+  const { firstTry: saved } = state;
+  // Replay the learner's own steps through the normal handlers, then put back the first-try record
+  clueCount = state.clueCount; renderClues();
+  state.mysteryPicks.forEach((index, i) => {
+    if (i > 0) { step = i; renderStep(); } // not via "next": that button moves the focus
+    $('caseOptions').querySelector(`[data-index="${index}"]`)?.click();
+  });
+  cards.forEach((c, i) => { c.querySelector('select').value = state.sort[i]; });
+  syncLayout();
+  fields.forEach((f, i) => { if (typeof state.fields[i] === 'boolean') f.checked = state.fields[i]; else f.value = state.fields[i]; });
+  if (saved.closing) closingForm.requestSubmit();
+  if (saved.habits) form.requestSubmit();
+  Object.assign(firstTry, saved);
+  updateSubmitState();
+  if (state.unitSent) $('submitUnit').click();
+}
+restoreAnswers();
+// Save after every answer, check or submit (after the page's own handlers have run)
+['click', 'change', 'input', 'submit'].forEach((type) => document.addEventListener(type, () => setTimeout(saveAnswers), true));
+$('resetAnswers').addEventListener('click', () => {
+  resetting = true;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* nothing stored */ }
+  window.location.reload();
+});
