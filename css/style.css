@@ -136,6 +136,7 @@ body { padding-top: 70px; }
 
 /* ===== Video & comparison table ===== */
 .care-video { max-height: min(360px, 60vh); object-fit: contain; }
+.signs-video { display: block; max-height: 75vh; object-fit: contain; } /* portrait 9:16 video, fits a phone screen */
 .compare-table thead th { background: var(--c-dark); color: #FFF; }
 .compare-table th, .compare-table td { padding: 14px 16px; }
 .accordion { --bs-accordion-active-bg: var(--c-mint); --bs-accordion-active-color: var(--c-dark); --bs-accordion-btn-focus-box-shadow: none; }
