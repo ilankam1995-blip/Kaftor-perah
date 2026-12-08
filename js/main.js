@@ -199,7 +199,12 @@ renderClues();
 renderStep(); // first question shows right away; clues stay optional
 
 /* ===== Flip cards: each card stays flipped until the learner clicks it again ===== */
-document.querySelectorAll('.flip-card').forEach((card) => {
+const flipCards = document.querySelectorAll('.flip-card');
+flipCards.forEach((card, i) => {
+  // Phones: visible "card n of 3" tag on the photo and a tap hint (screen readers already get the flip button)
+  const front = card.querySelector('.flip-face');
+  front.insertAdjacentHTML('afterbegin', `<span class="flip-tag" aria-hidden="true">כרטיסייה ${i + 1} מתוך ${flipCards.length}</span>`);
+  front.querySelector('.card-body').insertAdjacentHTML('beforeend', '<p class="flip-hint" aria-hidden="true">↻ הקישו על הכרטיסייה כדי לראות את הצד השני</p>');
   card.addEventListener('click', () => {
     const flipped = card.classList.toggle('is-flipped');
     const [front, back] = card.querySelectorAll('.flip-face');
@@ -528,3 +533,45 @@ $('mainNav').addEventListener('hidden.bs.collapse', () => {
 document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
   if (!wideMenu.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
 }));
+
+/* ===== Phones: every section except the hero is an accordion (title = toggle button) ===== */
+const phone = window.matchMedia('(max-width: 767.98px)');
+const foldable = [...document.querySelectorAll('main .panel')].map((section) => {
+  const title = section.querySelector('h2');
+  const body = document.createElement('div');
+  body.id = `${section.id}-body`;
+  body.className = 'fold-body'; // display: contents, so the parent's layout (flex, gaps) is unchanged
+  body.append(...[...title.parentElement.children].filter((el) => el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_PRECEDING));
+  title.after(body);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'fold-toggle';
+  button.setAttribute('aria-controls', body.id);
+  button.textContent = title.textContent;
+  button.addEventListener('click', () => setFold(section, button.getAttribute('aria-expanded') !== 'true'));
+  return { section, title, body, button, text: title.textContent };
+});
+function setFold(section, open) {
+  const f = foldable.find((x) => x.section === section);
+  if (!f || !phone.matches) return;
+  f.button.setAttribute('aria-expanded', String(open));
+  f.body.hidden = !open;
+  section.classList.toggle('is-folded', !open);
+  if (!open) f.body.querySelectorAll('video').forEach((v) => v.pause());
+}
+// Phone: titles become buttons and sections start closed; wider screens: plain titles, all open
+function applyFold() {
+  foldable.forEach((f) => {
+    if (phone.matches) { f.title.replaceChildren(f.button); setFold(f.section, false); }
+    else { f.title.textContent = f.text; f.body.hidden = false; f.section.classList.remove('is-folded'); }
+  });
+}
+applyFold();
+phone.addEventListener('change', applyFold);
+// Any in-page link (menu, "let's start", missing-part links) opens the section it points to
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  const target = link && document.querySelector(link.getAttribute('href'));
+  const section = target && target.closest('main .panel');
+  if (section) setFold(section, true);
+}, true);
