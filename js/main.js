@@ -544,8 +544,10 @@ const foldable = [...document.querySelectorAll('main .panel:not(#submit-unit)')]
   Object.assign(button.dataset, { bsToggle: 'collapse', bsTarget: `#${body.id}` });
   button.setAttribute('aria-controls', body.id);
   button.setAttribute('aria-expanded', 'false');
-  body.addEventListener('show.bs.collapse', () => section.classList.remove('is-folded'));
-  body.addEventListener('hidden.bs.collapse', () => {
+  // Collapse events bubble: ignore the ones from nested collapses (video transcripts)
+  body.addEventListener('show.bs.collapse', (e) => { if (e.target === body) section.classList.remove('is-folded'); });
+  body.addEventListener('hidden.bs.collapse', (e) => {
+    if (e.target !== body) return;
     section.classList.add('is-folded');
     body.querySelectorAll('video').forEach((v) => v.pause());
   });
