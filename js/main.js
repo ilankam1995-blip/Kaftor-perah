@@ -173,7 +173,7 @@ $('caseOptions').addEventListener('click', (e) => {
     const isGood = options[b.dataset.index].good;
     if (!isGood && b !== btn) return;
     b.classList.add(isGood ? 'is-good' : 'is-weak');
-    b.insertAdjacentHTML('beforeend', `<span class="answer-tag">${isGood ? '✓ התשובה הנכונה' : '✗ התשובה שלכם'}</span>`);
+    b.insertAdjacentHTML('beforeend', `<span class="answer-tag d-block mt-1 small fw-bold">${isGood ? '✓ התשובה הנכונה' : '✗ התשובה שלכם'}</span>`);
   });
   showNote($('caseFeedback'), good.why.replace(/^נכון!\s*/, ''));
   const last = step === steps.length - 1;
@@ -529,7 +529,7 @@ document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventL
   if (!desktop.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
 }));
 
-/* ===== Phones: every section except the hero is an accordion (title = toggle button) ===== */
+/* ===== Phones: every section except the hero is an accordion (Bootstrap Collapse; title = toggle button) ===== */
 const phone = window.matchMedia('(max-width: 767.98px)');
 // The unit-submit block joins the summary's accordion on phones, so it is not foldable on its own
 const foldable = [...document.querySelectorAll('main .panel:not(#submit-unit)')].map((section) => {
@@ -540,20 +540,21 @@ const foldable = [...document.querySelectorAll('main .panel:not(#submit-unit)')]
   body.append(...[...title.parentElement.children].filter((el) => el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_PRECEDING));
   title.after(body);
   const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'fold-toggle';
+  Object.assign(button, { type: 'button', className: 'fold-toggle collapsed d-flex align-items-center justify-content-between gap-3 w-100 p-0 border-0 bg-transparent text-start', textContent: title.textContent });
+  Object.assign(button.dataset, { bsToggle: 'collapse', bsTarget: `#${body.id}` });
   button.setAttribute('aria-controls', body.id);
-  button.textContent = title.textContent;
-  button.addEventListener('click', () => setFold(section, button.getAttribute('aria-expanded') !== 'true'));
+  button.setAttribute('aria-expanded', 'false');
+  body.addEventListener('show.bs.collapse', () => section.classList.remove('is-folded'));
+  body.addEventListener('hidden.bs.collapse', () => {
+    section.classList.add('is-folded');
+    body.querySelectorAll('video').forEach((v) => v.pause());
+  });
   return { section, title, body, button, text: title.textContent };
 });
-function setFold(section, open) {
+// Open a section (in-page links); phones only, Bootstrap keeps aria-expanded in sync
+function openFold(section) {
   const f = foldable.find((x) => x.section === section);
-  if (!f || !phone.matches) return;
-  f.button.setAttribute('aria-expanded', String(open));
-  f.body.hidden = !open;
-  section.classList.toggle('is-folded', !open);
-  if (!open) f.body.querySelectorAll('video').forEach((v) => v.pause());
+  if (f && phone.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(f.body, { toggle: false }).show();
 }
 // Phone: titles become buttons and sections start closed; wider screens: plain titles, all open
 function applyFold() {
@@ -561,8 +562,13 @@ function applyFold() {
   $(phone.matches ? 'summary-body' : 'submit-unit').append($('submitInner'));
   $('submit-unit').hidden = phone.matches;
   foldable.forEach((f) => {
-    if (phone.matches) { f.title.replaceChildren(f.button); setFold(f.section, false); }
-    else { f.title.textContent = f.text; f.body.hidden = false; f.section.classList.remove('is-folded'); }
+    f.body.classList.toggle('collapse', phone.matches);
+    f.body.classList.remove('show');
+    f.section.classList.toggle('is-folded', phone.matches);
+    f.button.classList.add('collapsed');
+    f.button.setAttribute('aria-expanded', 'false');
+    if (phone.matches) f.title.replaceChildren(f.button);
+    else f.title.textContent = f.text;
   });
 }
 applyFold();
@@ -572,27 +578,16 @@ document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href^="#"]');
   const target = link && document.querySelector(link.getAttribute('href'));
   const section = target && target.closest('main .panel');
-  if (section) setFold(section, true);
+  if (section) openFold(section);
 }, true);
 
-/* ===== Phones: "signs" cards as a swipe carousel (CSS scroll-snap) with arrows and one dot per card ===== */
-const signCards = [...$('signsCards').children];
-signCards.forEach((card, i) => $('signsDots').insertAdjacentHTML('beforeend',
-  `<button type="button" class="signs-dot" aria-label="סימן ${i + 1} מתוך ${signCards.length}"></button>`));
-const signDots = [...$('signsDots').children];
-let signIndex = 0;
-const showSign = (i) => signCards[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-function markSign() {
-  const box = $('signsCards').getBoundingClientRect();
-  const dist = signCards.map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - box.left - box.width / 2); });
-  signIndex = dist.indexOf(Math.min(...dist));
-  signDots.forEach((d, i) => d.setAttribute('aria-current', String(i === signIndex)));
-  document.querySelectorAll('.signs-arrow').forEach((a) => { a.disabled = signIndex + +a.dataset.step < 0 || signIndex + +a.dataset.step >= signCards.length; });
-}
-signDots.forEach((d, i) => d.addEventListener('click', () => showSign(i)));
-document.querySelectorAll('.signs-arrow').forEach((a) => a.addEventListener('click', () => showSign(signIndex + +a.dataset.step)));
-$('signsCards').addEventListener('scroll', markSign, { passive: true });
-markSign();
+/* ===== Phones: "signs" cards in a Bootstrap carousel (swipe, arrows, one dot per card) ===== */
+// The desktop cards stay the single source: each slide is a copy of one card
+const signCards = [...$('signsCards').querySelectorAll('.card')];
+$('signsCarousel').querySelector('.carousel-inner').innerHTML = signCards
+  .map((card, i) => `<div class="carousel-item${i ? '' : ' active'}">${card.outerHTML}</div>`).join('');
+$('signsCarousel').querySelector('.carousel-indicators').innerHTML = signCards
+  .map((card, i) => `<button type="button" data-bs-target="#signsCarousel" data-bs-slide-to="${i}" aria-label="סימן ${i + 1} מתוך ${signCards.length}"${i ? '' : ' class="active" aria-current="true"'}></button>`).join('');
 
 /* ===== Summary file: answers and right/wrong per question, no grade (client request, stage 3) ===== */
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

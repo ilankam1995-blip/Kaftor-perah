@@ -98,8 +98,7 @@ body { padding-top: 70px; }
 .site-footer { background: var(--c-dark); color: var(--c-cream); }
 
 /* Practice-mode line under the nav (outside the LMS only) */
-.practice-note { max-width: 1280px; margin: 12px auto 0; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; background: var(--c-panel); border: 1px solid var(--c-border); border-radius: 16px; text-align: center; font-size: .95rem; }
-.practice-note[hidden] { display: none; }
+.practice-note { max-width: 1280px; margin: 12px auto 0; } /* same width as the panels; look = Bootstrap alert */
 
 /* ===== Photo panels (hero + summary): photo fills the panel; cream fade keeps text contrast ===== */
 .photo-panel {
@@ -120,7 +119,6 @@ body { padding-top: 70px; }
 .case-option:disabled { cursor: default; }
 .case-option:disabled:not(.is-good, .is-weak, .is-picked) { color: var(--bs-secondary-color); }
 .case-option.is-picked:not(.is-good, .is-weak) { border-color: var(--c-dark); box-shadow: inset 0 0 0 1px var(--c-dark); }
-.answer-tag { display: block; margin-top: 4px; font-size: .875rem; font-weight: 700; }
 .case-option.is-good .answer-tag { color: var(--c-dark); }
 .case-option.is-weak .answer-tag { color: var(--c-red-dark); }
 
@@ -137,19 +135,17 @@ body { padding-top: 70px; }
 .flip-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); background: var(--c-cream); }
 .flip-card.is-flipped .flip-inner { transform: rotateY(180deg); }
-/* ===== Phones: "signs" carousel (scroll-snap in the media queries; arrows and dots in main.js) ===== */
-.signs-hint { margin: 1rem 0 .5rem; text-align: center; font-weight: 700; color: var(--c-leaf); }
-.signs-arrow { width: 44px; height: 44px; padding: 0; font-size: 20px; line-height: 1; }
-.signs-dot { width: 14px; height: 14px; padding: 0; border: 2px solid var(--c-sky-edge); border-radius: 50%; background: transparent; position: relative; }
-.signs-dot::before { content: ""; position: absolute; inset: -15px; } /* 44px touch target around the small dot */
-.signs-dot[aria-current="true"] { background: var(--c-sky-edge); }
+/* ===== Phones: "signs" Bootstrap carousel: dots and arrows sit under the slide, not over the photo ===== */
+.signs-arrow { width: 44px; height: 44px; }
+.signs-dots { position: static; margin: 0; gap: 8px; }
+.signs-dots [data-bs-target] { width: 14px; height: 14px; margin: 15px; border: 2px solid var(--c-sky-edge); border-radius: 50%; background: transparent; opacity: 1; text-indent: 0; }
+.signs-dots .active { background: var(--c-sky-edge); }
 
 /* ===== Phone accordion: section titles become toggle buttons (main.js) ===== */
-.fold-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.fold-toggle { min-height: 44px; color: inherit; font: inherit; } /* layout = Bootstrap utilities (main.js) */
 .fold-toggle::after { content: ""; flex-shrink: 0; width: 14px; height: 14px; border-inline-end: 3px solid currentColor; border-bottom: 3px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
 .fold-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); }
 .fold-body { display: contents; }
-.fold-body[hidden] { display: none; }
 
 /* ===== Video & comparison table ===== */
 .care-video { max-height: min(360px, 60vh); object-fit: contain; }
@@ -162,7 +158,7 @@ body { padding-top: 70px; }
 /* ===== Sorting game: every list is a grid, so drop areas fill their zone ===== */
 .sort-list { display: grid; gap: 12px; align-content: start; }
 .sort-pool { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); min-height: 60px; }
-.zone { border: 2px dashed var(--c-sky-edge); border-radius: 16px; background: var(--c-sky-pale); padding: 16px; }
+.zone { border: 2px dashed var(--c-sky-edge); background: var(--c-sky-pale); } /* radius + padding = Bootstrap utilities */
 .zone-list { min-height: 220px; }
 @media (min-width: 992px) { .sort-card { cursor: grab; } }
 .sort-card.is-correct { border: 2px solid var(--c-dark); background: var(--bs-success-bg-subtle); }
@@ -179,8 +175,6 @@ body { padding-top: 70px; }
 .form-check-input { margin-top: 12px; }
 .form-check-input:checked { background-color: var(--c-dark); border-color: var(--c-dark); }
 .form-control { border-width: 2px; min-height: 48px; }
-fieldset { border: 1px solid var(--c-border); border-radius: 16px; padding: 16px 20px; }
-legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 
 /* ===== Summary ===== */
 .closing-line { font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; color: var(--c-leaf); }
@@ -193,10 +187,6 @@ legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 @media (max-width: 767.98px) {
   body::before { inset: -24px; filter: blur(8px) brightness(1.08); opacity: .55; }
   .photo-panel { background: var(--c-panel); min-height: 0; } /* hero and summary: no plant photo on phones */
-  /* "Signs" cards: one per view, swipe sideways */
-  #signsCards { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-  #signsCards::-webkit-scrollbar { display: none; }
-  #signsCards > * { flex: 0 0 100%; scroll-snap-align: center; }
   /* Accordion: closed sections are slim, headers full width on one text line */
   main .panel.is-folded { padding-block: 20px; }
   main .panel.is-folded .section-title { margin-bottom: 0; }
@@ -226,7 +216,7 @@ html.sun-mode { font-size: 125%; --bs-body-color: #000; --bs-secondary-color: #0
 @media (min-width: 992px) { .sun-mode .site-header .navbar-collapse { border: 0; border-inline-end: 3px solid #000; } }
 .sun-mode :focus-visible { outline-width: 4px !important; }
 /* Sunlight: answers and feedback stay clear: thick borders, white fill, black text */
-.sun-mode .case-option, .sun-mode .sort-card, .sun-mode .answer-note, .sun-mode .practice-note { border-width: 3px; }
+.sun-mode .case-option, .sun-mode .sort-card, .sun-mode .answer-note, .sun-mode .practice-note .alert { border-width: 3px; }
 .sun-mode .case-option.is-good, .sun-mode .sort-card.is-correct, .sun-mode .answer-note { background: #FFF; border-color: #000; color: #000; }
 .sun-mode .answer-note { border-style: solid; border-inline-start-width: 8px; }
 .sun-toggle[aria-pressed="true"] { --bs-btn-bg: var(--c-sky); }
