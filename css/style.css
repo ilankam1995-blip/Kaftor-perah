@@ -184,10 +184,10 @@ legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 @media (max-width: 991.98px) {
   .photo-panel { background-image: linear-gradient(rgba(255, 252, 246, .88), rgba(255, 252, 246, .88)), var(--panel-photo); }
 }
-/* Phones: calm, blurred "glass" wallpaper and no hero photo, so the panels stay easy to read */
+/* Phones: calm, blurred "glass" wallpaper and no hero/summary photo, so the panels stay easy to read */
 @media (max-width: 767.98px) {
   body::before { inset: -24px; filter: blur(8px) brightness(1.08); opacity: .55; }
-  .hero { background: var(--c-panel); min-height: 0; }
+  .photo-panel { background: var(--c-panel); min-height: 0; } /* hero and summary: no plant photo on phones */
 }
 @media (max-width: 575.98px) { .logo { width: 36px; height: 36px; } body { padding-top: 62px; } }
 /* Narrow phones: contrast button shows only ☀; its label stays for screen readers */
