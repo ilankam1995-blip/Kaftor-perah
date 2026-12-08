@@ -52,7 +52,7 @@ p { line-height: 1.7; }
   box-shadow: 0 18px 50px rgba(30, 70, 54, .18);
   scroll-margin-top: 90px;
 }
-@media (max-width: 1320px) { .panel, .nav-inner { margin-inline: 12px; } }
+@media (max-width: 1320px) { .panel, .nav-inner, .practice-note { margin-inline: 12px; } }
 .narrow { max-width: 920px; }
 .scroll-target { scroll-margin-top: 90px; } /* in-section nav targets clear the fixed nav */
 
@@ -100,7 +100,6 @@ body { padding-top: 70px; }
 /* Practice-mode line under the nav (outside the LMS only) */
 .practice-note { max-width: 1280px; margin: 12px auto 0; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; background: var(--c-panel); border: 1px solid var(--c-border); border-radius: 16px; text-align: center; font-size: .95rem; }
 .practice-note[hidden] { display: none; }
-@media (max-width: 1320px) { .practice-note { margin-inline: 12px; } }
 
 /* ===== Photo panels (hero + summary): photo fills the panel; cream fade keeps text contrast ===== */
 .photo-panel {
@@ -138,12 +137,7 @@ body { padding-top: 70px; }
 .flip-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); background: var(--c-cream); }
 .flip-card.is-flipped .flip-inner { transform: rotateY(180deg); }
-/* ===== Phones: "signs" carousel (scroll-snap; arrows and dots in main.js) ===== */
-@media (max-width: 767.98px) {
-  #signsCards { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-  #signsCards::-webkit-scrollbar { display: none; }
-  #signsCards > * { flex: 0 0 100%; scroll-snap-align: center; }
-}
+/* ===== Phones: "signs" carousel (scroll-snap in the media queries; arrows and dots in main.js) ===== */
 .signs-hint { margin: 1rem 0 .5rem; text-align: center; font-weight: 700; color: var(--c-leaf); }
 .signs-arrow { width: 44px; height: 44px; padding: 0; font-size: 20px; line-height: 1; }
 .signs-dot { width: 14px; height: 14px; padding: 0; border: 2px solid var(--c-sky-edge); border-radius: 50%; background: transparent; position: relative; }
@@ -156,12 +150,6 @@ body { padding-top: 70px; }
 .fold-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); }
 .fold-body { display: contents; }
 .fold-body[hidden] { display: none; }
-@media (max-width: 767.98px) {
-  main .panel.is-folded { padding-block: 20px; }
-  main .panel.is-folded .section-title { margin-bottom: 0; }
-  main .panel h2:has(.fold-toggle) { align-self: stretch; } /* full-width header on the same text line in every section */
-  #summary #submitInner { align-items: flex-start !important; margin-top: 1rem; } /* submit block inside the summary accordion */
-}
 
 /* ===== Video & comparison table ===== */
 .care-video { max-height: min(360px, 60vh); object-fit: contain; }
@@ -205,6 +193,15 @@ legend { float: none; width: auto; padding: 0 8px; color: var(--c-dark); }
 @media (max-width: 767.98px) {
   body::before { inset: -24px; filter: blur(8px) brightness(1.08); opacity: .55; }
   .photo-panel { background: var(--c-panel); min-height: 0; } /* hero and summary: no plant photo on phones */
+  /* "Signs" cards: one per view, swipe sideways */
+  #signsCards { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  #signsCards::-webkit-scrollbar { display: none; }
+  #signsCards > * { flex: 0 0 100%; scroll-snap-align: center; }
+  /* Accordion: closed sections are slim, headers full width on one text line */
+  main .panel.is-folded { padding-block: 20px; }
+  main .panel.is-folded .section-title { margin-bottom: 0; }
+  main .panel h2:has(.fold-toggle) { align-self: stretch; }
+  #summary #submitInner { align-items: flex-start !important; margin-top: 1rem; } /* submit block inside the summary accordion */
 }
 @media (max-width: 575.98px) { .logo { width: 36px; height: 36px; } body { padding-top: 62px; } }
 /* Narrow phones: contrast button shows only ☀; its label stays for screen readers */

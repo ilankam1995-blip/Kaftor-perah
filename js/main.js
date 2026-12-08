@@ -32,6 +32,7 @@ function formatLearnerName(raw) {
 
 function initLms() {
   if (window.pipwerks) {
+    pipwerks.debug.isActive = false; // no library trace lines in the console (our own [SCORM] warnings stay)
     pipwerks.SCORM.version = '1.2'; // look only for the SCORM 1.2 API
     lms.connected = pipwerks.SCORM.init(); // wrapper sets lesson_status = incomplete on first entry
   }
@@ -518,15 +519,14 @@ const setSunMode = (on) => {
 sunToggle.addEventListener('click', () => setSunMode(!document.documentElement.classList.contains('sun-mode')));
 try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* storage blocked: start in normal mode */ }
 
-// Menu: from 992px it is a side panel that may stay open (closed by its own X button);
+// Menu: from 992px (same breakpoint as 'desktop') it is a side panel that may stay open (closed by its own X);
 // on smaller screens it is a dropdown, so it closes after a link is chosen
-const wideMenu = window.matchMedia('(min-width: 992px)');
 // Keyboard users: after the panel closes, return focus to the menu button
 $('mainNav').addEventListener('hidden.bs.collapse', () => {
   if ($('mainNav').contains(document.activeElement)) document.querySelector('.navbar-toggler').focus();
 });
 document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
-  if (!wideMenu.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
+  if (!desktop.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
 }));
 
 /* ===== Phones: every section except the hero is an accordion (title = toggle button) ===== */
