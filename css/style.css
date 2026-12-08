@@ -148,6 +148,8 @@ body { padding-top: 70px; }
 @media (max-width: 767.98px) {
   main .panel.is-folded { padding-block: 20px; }
   main .panel.is-folded .section-title { margin-bottom: 0; }
+  main .panel h2:has(.fold-toggle) { align-self: stretch; } /* full-width header on the same text line in every section */
+  #summary #submitInner { align-items: flex-start !important; margin-top: 1rem; } /* submit block inside the summary accordion */
 }
 
 /* ===== Video & comparison table ===== */

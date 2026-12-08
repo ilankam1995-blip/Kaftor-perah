@@ -536,7 +536,8 @@ document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventL
 
 /* ===== Phones: every section except the hero is an accordion (title = toggle button) ===== */
 const phone = window.matchMedia('(max-width: 767.98px)');
-const foldable = [...document.querySelectorAll('main .panel')].map((section) => {
+// The unit-submit block joins the summary's accordion on phones, so it is not foldable on its own
+const foldable = [...document.querySelectorAll('main .panel:not(#submit-unit)')].map((section) => {
   const title = section.querySelector('h2');
   const body = document.createElement('div');
   body.id = `${section.id}-body`;
@@ -561,6 +562,9 @@ function setFold(section, open) {
 }
 // Phone: titles become buttons and sections start closed; wider screens: plain titles, all open
 function applyFold() {
+  // Phone: move the submit block into the summary accordion; wider screens: back to its own panel
+  $(phone.matches ? 'summary-body' : 'submit-unit').append($('submitInner'));
+  $('submit-unit').hidden = phone.matches;
   foldable.forEach((f) => {
     if (phone.matches) { f.title.replaceChildren(f.button); setFold(f.section, false); }
     else { f.title.textContent = f.text; f.body.hidden = false; f.section.classList.remove('is-folded'); }
