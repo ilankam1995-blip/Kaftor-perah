@@ -199,12 +199,7 @@ renderClues();
 renderStep(); // first question shows right away; clues stay optional
 
 /* ===== Flip cards: each card stays flipped until the learner clicks it again ===== */
-const flipCards = document.querySelectorAll('.flip-card');
-flipCards.forEach((card, i) => {
-  // Phones: visible "card n of 3" tag on the photo and a tap hint (screen readers already get the flip button)
-  const front = card.querySelector('.flip-face');
-  front.insertAdjacentHTML('afterbegin', `<span class="flip-tag" aria-hidden="true">כרטיסייה ${i + 1} מתוך ${flipCards.length}</span>`);
-  front.querySelector('.card-body').insertAdjacentHTML('beforeend', '<p class="flip-hint" aria-hidden="true">↻ הקישו על הכרטיסייה כדי לראות את הצד השני</p>');
+document.querySelectorAll('.flip-card').forEach((card) => {
   card.addEventListener('click', () => {
     const flipped = card.classList.toggle('is-flipped');
     const [front, back] = card.querySelectorAll('.flip-face');
@@ -579,3 +574,22 @@ document.addEventListener('click', (e) => {
   const section = target && target.closest('main .panel');
   if (section) setFold(section, true);
 }, true);
+
+/* ===== Phones: "signs" cards as a swipe carousel (CSS scroll-snap) with arrows and one dot per card ===== */
+const signCards = [...$('signsCards').children];
+signCards.forEach((card, i) => $('signsDots').insertAdjacentHTML('beforeend',
+  `<button type="button" class="signs-dot" aria-label="סימן ${i + 1} מתוך ${signCards.length}"></button>`));
+const signDots = [...$('signsDots').children];
+let signIndex = 0;
+const showSign = (i) => signCards[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+function markSign() {
+  const box = $('signsCards').getBoundingClientRect();
+  const dist = signCards.map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - box.left - box.width / 2); });
+  signIndex = dist.indexOf(Math.min(...dist));
+  signDots.forEach((d, i) => d.setAttribute('aria-current', String(i === signIndex)));
+  document.querySelectorAll('.signs-arrow').forEach((a) => { a.disabled = signIndex + +a.dataset.step < 0 || signIndex + +a.dataset.step >= signCards.length; });
+}
+signDots.forEach((d, i) => d.addEventListener('click', () => showSign(i)));
+document.querySelectorAll('.signs-arrow').forEach((a) => a.addEventListener('click', () => showSign(signIndex + +a.dataset.step)));
+$('signsCards').addEventListener('scroll', markSign, { passive: true });
+markSign();
