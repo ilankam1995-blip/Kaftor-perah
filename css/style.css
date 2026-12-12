@@ -80,7 +80,7 @@ p { line-height: 1.7; }
 /* ===== Header & footer ===== */
 /* Nav sizes in px, so sunlight mode (125% text) does not stretch the bar or its buttons */
 .site-header { background: var(--c-panel); border-bottom: 1px solid var(--c-border); font-size: 16px; --bs-navbar-padding-y: 8px; --bs-navbar-brand-font-size: 20px; --bs-navbar-brand-padding-y: 5px; --bs-navbar-toggler-padding-y: 4px; --bs-navbar-toggler-padding-x: 12px; --bs-navbar-toggler-font-size: 20px; --bs-nav-link-padding-y: 10px; }
-.sun-toggle { min-height: 44px; padding: 6px 16px; font-size: 16px; }
+.sun-toggle { min-height: 44px; min-width: 44px; padding: 6px 16px; font-size: 16px; }
 /* Same width and side padding as the panels, so the menu button lines up with the section text */
 .nav-inner { flex: 1 1 auto; position: relative; max-width: 1280px; margin-inline: auto; padding-inline: calc(clamp(24px, 5vw, 80px) + 1px) 0; } /* right: text line (+1px panel border); left: the panel edge, where the contrast button sits */
 /* Menu below 992px: a narrow vertical dropdown under the button */

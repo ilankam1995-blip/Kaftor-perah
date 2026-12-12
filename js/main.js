@@ -525,6 +525,10 @@ try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* 
 $('mainNav').addEventListener('hidden.bs.collapse', () => {
   if ($('mainNav').contains(document.activeElement)) document.querySelector('.navbar-toggler').focus();
 });
+// Escape closes the menu (focus then returns to the menu button, above)
+$('mainNav').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
+});
 document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
   if (!desktop.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
 }));
@@ -583,6 +587,11 @@ document.addEventListener('click', (e) => {
   const target = link && document.querySelector(link.getAttribute('href'));
   const section = target && target.closest('main .panel');
   if (section) openFold(section);
+  // Move keyboard focus to the target too (WCAG 2.4.3), so the next Tab continues there and not behind the menu
+  if (target) {
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    setTimeout(() => target.focus({ preventScroll: true }));
+  }
 }, true);
 
 /* ===== Phones: "signs" cards in a Bootstrap carousel (swipe, arrows, one dot per card) ===== */
