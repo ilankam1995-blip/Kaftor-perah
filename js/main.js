@@ -14,7 +14,7 @@ function showNote(container, html) {
 }
 
 /* ===== SCORM 1.2 connection (milestone 1: connect, learner name, outside-LMS behavior) ===== */
-// No banner inside the unit: outside the LMS or in review mode, only the final submit message says nothing was sent
+// Outside the LMS a short practice line sits under the nav (client request, stage 3); answers are kept in this browser
 const LMS_TEXT = { fallbackName: 'לומדת/לומד יקר/ה' };
 // connected: init succeeded · canSave: connected and not in review/browse mode · ended: quit already called
 const lms = { connected: false, canSave: false, ended: false, wasPassed: false, startedAt: Date.now(), unitSent: false };
@@ -32,6 +32,7 @@ function formatLearnerName(raw) {
 
 function initLms() {
   if (window.pipwerks) {
+    pipwerks.debug.isActive = false; // no library trace lines in the console (our own [SCORM] warnings stay)
     pipwerks.SCORM.version = '1.2'; // look only for the SCORM 1.2 API
     lms.connected = pipwerks.SCORM.init(); // wrapper sets lesson_status = incomplete on first entry
   }
@@ -102,15 +103,9 @@ function sendScore(score) {
 const resultOf = (ratio) => (ratio === 1 ? 'correct' : ratio === 0 ? 'wrong' : String(Math.round(ratio * 100) / 100));
 
 initLms();
+$('practiceNote').hidden = lms.canSave;
 window.addEventListener('pagehide', endLmsSession);
 window.addEventListener('beforeunload', endLmsSession);
-
-// Completion flags per part (LMS reporting happens on the closing-case submit and the questionnaire)
-const progress = { mystery: false, sorting: false, closing: false, habits: false };
-function reportProgress(part) {
-  progress[part] = true;
-  updateSubmitState();
-}
 
 /* ===== Mystery case: first question shows at once, clues can be revealed any time ===== */
 const clues = [
@@ -142,6 +137,7 @@ const steps = [
 let clueCount = 1;
 let step = 0;
 let answered = false; // one answer per question: "what you answered stands"
+let mysteryPicks = []; // option index per step in the current round (restored after a refresh)
 
 function renderClues() {
   $('clueList').innerHTML = clues.slice(0, clueCount).map((c) => `<li class="list-group-item">${c}</li>`).join('');
@@ -164,6 +160,7 @@ $('caseOptions').addEventListener('click', (e) => {
   const btn = e.target.closest('.case-option');
   if (!btn || answered) return;
   answered = true;
+  mysteryPicks[step] = Number(btn.dataset.index);
   const options = steps[step].options;
   const option = options[btn.dataset.index];
   const good = options.find((o) => o.good);
@@ -176,19 +173,19 @@ $('caseOptions').addEventListener('click', (e) => {
     const isGood = options[b.dataset.index].good;
     if (!isGood && b !== btn) return;
     b.classList.add(isGood ? 'is-good' : 'is-weak');
-    b.insertAdjacentHTML('beforeend', `<span class="answer-tag">${isGood ? '✓ התשובה הנכונה' : '✗ התשובה שלכם'}</span>`);
+    b.insertAdjacentHTML('beforeend', `<span class="answer-tag d-block mt-1 small fw-bold">${isGood ? '✓ התשובה הנכונה' : '✗ התשובה שלכם'}</span>`);
   });
   showNote($('caseFeedback'), good.why.replace(/^נכון!\s*/, ''));
   const last = step === steps.length - 1;
   $('caseNext').hidden = last;
   $('caseRestart').hidden = !last;
-  if (last) reportProgress('mystery');
+  if (last) updateSubmitState();
 });
 
 $('nextClue').addEventListener('click', () => { clueCount++; renderClues(); });
 $('caseNext').addEventListener('click', () => { step++; renderStep(); $('caseLegend').focus(); });
 $('caseRestart').addEventListener('click', () => {
-  clueCount = 1; step = 0;
+  clueCount = 1; step = 0; mysteryPicks = [];
   $('caseRestart').hidden = true;
   renderClues();
   renderStep();
@@ -291,9 +288,9 @@ $('checkSort').addEventListener('click', () => {
   });
   // Report the first full check only, readable in the LMS: "card number (page order): category"
   const pairs = (keyOf) => cards.map((c, i) => `${i + 1}: ${categories[keyOf(c)]}`).join('; ');
-  firstTry.sorting ??= { response: pairs(choiceOf), pattern: pairs((c) => c.dataset.answer), correct };
+  firstTry.sorting ??= { response: pairs(choiceOf), pattern: pairs((c) => c.dataset.answer), correct, choices: cards.map(choiceOf) };
   updateSubmitState();
-  if (correct === cards.length) reportProgress('sorting');
+  if (correct === cards.length) updateSubmitState();
   $('sortFeedback').innerHTML = `<p class="small fw-bold m-0">מיינתם נכון ${correct} מתוך ${cards.length} מקרים.</p>`;
   $('sortShow').hidden = false;
 });
@@ -390,6 +387,8 @@ const habitTips = {
   }
 };
 
+let habitsTips = null; // last tips shown, for the summary file
+
 // Closing case: graded questions (correct / partial / wrong)
 const quiz = { cause: 'under', checks: ['soil', 'weight'] };
 function gradeQuiz() {
@@ -414,6 +413,7 @@ form.addEventListener('submit', (e) => {
     tips[kind].push(text);
   }));
   if (+$('plantCount').value > 5) tips.improve.push('עם כמה צמחים, בדקו כל עציץ בנפרד. כל צמח, עציץ ומיקום מתייבשים בקצב אחר.');
+  habitsTips = tips;
   const list = (items) => `<ul class="mb-0">${items.map((t) => `<li>${t}</li>`).join('')}</ul>`;
   const name = $('plantName').value.trim();
   showFeedback($('habitsFeedback'), 'light border',
@@ -421,7 +421,7 @@ form.addEventListener('submit', (e) => {
     (tips.keep.length ? `<p class="fw-bold mb-1 mt-3">מה כבר עובד</p>${list(tips.keep)}` : '') +
     (tips.improve.length ? `<p class="fw-bold mb-1 mt-3">מה כדאי לשפר</p>${list(tips.improve)}` : '<p class="mt-3 mb-0">ההרגלים שלכם כבר מצוינים. המשיכו כך!</p>') +
     '<p class="small mt-3 mb-0">הטיפים כלליים ולא מאבחנים צמח מסוים. אם הצמח נראה חולה, פנו לצוות המשתלה.</p>');
-  reportProgress('habits');
+  updateSubmitState();
   firstTry.habits ??= [ // only the first valid submission goes to the report (sent with the unit)
       { id: 'Q06_habits_plant_name', type: 'fill-in', response: name, result: 'neutral' },
       { id: 'Q07_habits_number_of_plants', type: 'numeric', response: $('plantCount').value.trim(), result: 'neutral' },
@@ -454,8 +454,7 @@ closingForm.addEventListener('submit', (e) => {
     input.closest('.form-check').classList.toggle('is-miss', !rightOf(input) && input.checked);
   });
   showNote($('closingFeedback'), 'מחסור במים: השקיה לא סדירה ליד מקור חום מייבשת את האדמה מהר. כדי לא לבלבל עם השקיית יתר, בודקים את האדמה בעומק פרק אצבע ואת משקל העציץ.');
-  progress.quizScore = result.score;
-  reportProgress('closing');
+  updateSubmitState();
 });
 
 /* ===== Unit submit: enabled after one attempt in every part; sends everything once ===== */
@@ -471,6 +470,7 @@ function updateSubmitState() {
   if (lms.unitSent) return;
   const missing = PARTS.filter(([, , done]) => !done());
   $('submitUnit').disabled = missing.length > 0;
+  $('downloadSummary').disabled = missing.length > 0;
   $('submitHint').textContent = missing.length
     ? 'הכפתור ייפתח אחרי שתנסו כל חלק ביחידה.'
     : 'ניסיתם את כל החלקים. אפשר להגיש.';
@@ -503,7 +503,174 @@ $('submitUnit').addEventListener('click', () => {
       : '<strong>משהו השתבש והלומדה לא נשלחה.</strong> צלמו את המסך ופנו למרצה.';
   $('submitHint').textContent = '';
   $('submitMissing').hidden = true;
+  $('downloadSummary').disabled = false;
   showNote($('submitFeedback'), note);
   if (lms.canSave && !saved) $('submitFeedback').firstChild.classList.add('is-error');
 });
 updateSubmitState();
+
+// Sunlight mode: high-contrast, larger text for reading outdoors; remembered between visits
+const sunToggle = $('sunToggle');
+const setSunMode = (on) => {
+  document.documentElement.classList.toggle('sun-mode', on);
+  sunToggle.setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('kp-sun-mode', on ? '1' : '0'); } catch (e) { /* storage blocked: mode lasts this visit only */ }
+};
+sunToggle.addEventListener('click', () => setSunMode(!document.documentElement.classList.contains('sun-mode')));
+try { setSunMode(localStorage.getItem('kp-sun-mode') === '1'); } catch (e) { /* storage blocked: start in normal mode */ }
+
+// Menu: from 992px (same breakpoint as 'desktop') it is a side panel that may stay open (closed by its own X);
+// on smaller screens it is a dropdown, so it closes after a link is chosen
+// Keyboard users: after the panel closes, return focus to the menu button
+$('mainNav').addEventListener('hidden.bs.collapse', () => {
+  if ($('mainNav').contains(document.activeElement)) document.querySelector('.navbar-toggler').focus();
+});
+// Escape closes the menu (focus then returns to the menu button, above)
+$('mainNav').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
+});
+document.querySelectorAll('#mainNav .nav-link').forEach((link) => link.addEventListener('click', () => {
+  if (!desktop.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide();
+}));
+
+/* ===== Phones: every section except the hero is an accordion (Bootstrap Collapse; title = toggle button) ===== */
+const phone = window.matchMedia('(max-width: 767.98px)');
+// The unit-submit block joins the summary's accordion on phones, so it is not foldable on its own
+const foldable = [...document.querySelectorAll('main .panel:not(#submit-unit)')].map((section) => {
+  const title = section.querySelector('h2');
+  const body = document.createElement('div');
+  body.id = `${section.id}-body`;
+  body.className = 'fold-body'; // display: contents, so the parent's layout (flex, gaps) is unchanged
+  body.append(...[...title.parentElement.children].filter((el) => el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_PRECEDING));
+  title.after(body);
+  const button = document.createElement('button');
+  Object.assign(button, { type: 'button', className: 'fold-toggle collapsed d-flex align-items-center justify-content-between gap-3 w-100 p-0 border-0 bg-transparent text-start', textContent: title.textContent });
+  Object.assign(button.dataset, { bsToggle: 'collapse', bsTarget: `#${body.id}` });
+  button.setAttribute('aria-controls', body.id);
+  button.setAttribute('aria-expanded', 'false');
+  // Collapse events bubble: ignore the ones from nested collapses (video transcripts)
+  body.addEventListener('show.bs.collapse', (e) => { if (e.target === body) section.classList.remove('is-folded'); });
+  body.addEventListener('hidden.bs.collapse', (e) => {
+    if (e.target !== body) return;
+    section.classList.add('is-folded');
+    body.querySelectorAll('video').forEach((v) => v.pause());
+  });
+  return { section, title, body, button, text: title.textContent };
+});
+// Open a section (in-page links); phones only, Bootstrap keeps aria-expanded in sync
+function openFold(section) {
+  const f = foldable.find((x) => x.section === section);
+  if (f && phone.matches && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(f.body, { toggle: false }).show();
+}
+// Phone: titles become buttons and sections start closed; wider screens: plain titles, all open
+function applyFold() {
+  // Phone: move the submit block into the summary accordion; wider screens: back to its own panel
+  $(phone.matches ? 'summary-body' : 'submit-unit').append($('submitInner'));
+  $('submit-unit').hidden = phone.matches;
+  // Phone: the care video joins the causes video (videos only, less scrolling); wider screens: back in its card
+  $(phone.matches ? 'causesPhone' : 'careVideoSlot').append($('careVideoBlock'));
+  foldable.forEach((f) => {
+    f.body.classList.toggle('collapse', phone.matches);
+    f.body.classList.remove('show');
+    f.section.classList.toggle('is-folded', phone.matches);
+    f.button.classList.add('collapsed');
+    f.button.setAttribute('aria-expanded', 'false');
+    if (phone.matches) f.title.replaceChildren(f.button);
+    else f.title.textContent = f.text;
+  });
+}
+applyFold();
+phone.addEventListener('change', applyFold);
+// Any in-page link (menu, "let's start", missing-part links) opens the section it points to
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  const target = link && document.querySelector(link.getAttribute('href'));
+  const section = target && target.closest('main .panel');
+  if (section) openFold(section);
+  // Move keyboard focus to the target too (WCAG 2.4.3), so the next Tab continues there and not behind the menu
+  if (target) {
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    setTimeout(() => target.focus({ preventScroll: true }));
+  }
+}, true);
+
+/* ===== Phones: "signs" cards in a Bootstrap carousel (swipe, arrows, one dot per card) ===== */
+// The desktop cards stay the single source: each slide is a copy of one card
+const signCards = [...$('signsCards').querySelectorAll('.card')];
+$('signsCarousel').querySelector('.carousel-inner').innerHTML = signCards
+  .map((card, i) => `<div class="carousel-item${i ? '' : ' active'}">${card.outerHTML}</div>`).join('');
+$('signsCarousel').querySelector('.carousel-indicators').innerHTML = signCards
+  .map((card, i) => `<button type="button" data-bs-target="#signsCarousel" data-bs-slide-to="${i}" aria-label="סימן ${i + 1} מתוך ${signCards.length}"${i ? '' : ' class="active" aria-current="true"'}></button>`).join('');
+
+/* ===== Summary file: answers and right/wrong per question, no grade (client request, stage 3) ===== */
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mark = (ratio) => (ratio === 1 ? '✓ נכון' : ratio ? '◐ נכון בחלקו' : '✗ לא נכון');
+function buildSummary() {
+  const row = (q, mine, right, ratio) => `<tr><th>${esc(q)}</th><td>${esc(mine)}</td><td>${esc(right)}</td><td>${mark(ratio)}</td></tr>`;
+  const { mystery: [m1, m2], sorting: sort, closing } = firstTry;
+  const sortRows = cards.map((c, i) => row(`מקרה ${i + 1}: ${c.querySelector('.card-text').textContent.trim()}`,
+    categories[sort.choices[i]], categories[c.dataset.answer], +(sort.choices[i] === c.dataset.answer))).join('');
+  const habits = ['when', 'check', 'light', 'pot'].map((q) => `<li>${esc(document.querySelector(`[name="${q}"]`).closest('fieldset').querySelector('legend').textContent)}: ${esc(answerText(q))}</li>`).join('');
+  const tips = habitsTips ? [...habitsTips.keep, ...habitsTips.improve].map((t) => `<li>${esc(t)}</li>`).join('') : '';
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סיכום: מה העלה מספר לנו?</title>
+<style>body{font-family:Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#000;line-height:1.6}table{border-collapse:collapse;width:100%;margin-bottom:24px}th,td{border:1px solid #555;padding:8px;text-align:start;vertical-align:top}thead th{background:#1E4636;color:#fff}</style></head><body>
+<h1>סיכום התשובות: מה העלה מספר לנו?</h1><p>משתלת כפתור ופרח · ${new Date().toLocaleString('he-IL')}</p>
+<p>הסיכום מציג את הניסיון הראשון בכל שאלה. אפשר להביא אותו לשיחה עם צוות המשתלה.</p>
+<table><thead><tr><th>שאלה</th><th>התשובה שלי</th><th>התשובה המתאימה</th><th>תוצאה</th></tr></thead><tbody>
+${row('תיק הצמח המסתורי: מה כדאי לבדוק קודם?', m1.response, m1.pattern, +m1.ok)}
+${row('תיק הצמח המסתורי: מה הגורם הסביר?', m2.response, m2.pattern, +m2.ok)}
+${sortRows}
+${row('מקרה לסיום: מה הגורם הסביר?', closing.cause, closing.causePattern, +closing.causeOk)}
+${row('מקרה לסיום: מה כדאי לבדוק?', closing.checks, closing.checksPattern, closing.checksScore)}
+</tbody></table>
+<h2>ההרגלים שלי (${esc($('plantName').value.trim())}, ${esc($('plantCount').value.trim())} צמחים)</h2><ul>${habits}</ul>
+${tips ? `<h2>טיפים בשבילי</h2><ul>${tips}</ul>` : ''}
+<p>הטיפים כלליים ולא מאבחנים צמח מסוים. אם הצמח נראה חולה, פנו לצוות המשתלה.</p></body></html>`;
+}
+$('downloadSummary').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([buildSummary()], { type: 'text/html;charset=utf-8' }));
+  link.download = 'kaftor-perah-summary.html';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+/* ===== Practice mode only: keep answers through a refresh in this browser (client request, stage 3) ===== */
+// Inside the LMS nothing is stored, so a new LMS attempt always starts clean
+const STORE_KEY = 'kp-answers-v1';
+let resetting = false; // stops the pending save from writing the answers back before the reload
+const fields = [...document.querySelectorAll('#closingForm input, #habitsForm input')];
+function saveAnswers() {
+  if (lms.canSave || resetting) return;
+  const state = { clueCount, step, mysteryPicks, firstTry, sort: cards.map((c) => c.querySelector('select').value), unitSent: lms.unitSent,
+    fields: fields.map((f) => (f.type === 'radio' || f.type === 'checkbox' ? f.checked : f.value)) };
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: answers last this visit only */ }
+}
+function restoreAnswers() {
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* storage blocked or bad data: start clean */ }
+  if (lms.canSave || !state) return;
+  const { firstTry: saved } = state;
+  // Replay the learner's own steps through the normal handlers, then put back the first-try record
+  clueCount = state.clueCount; renderClues();
+  state.mysteryPicks.forEach((index, i) => {
+    if (i > 0) { step = i; renderStep(); } // not via "next": that button moves the focus
+    $('caseOptions').querySelector(`[data-index="${index}"]`)?.click();
+  });
+  cards.forEach((c, i) => { c.querySelector('select').value = state.sort[i]; });
+  syncLayout();
+  fields.forEach((f, i) => { if (typeof state.fields[i] === 'boolean') f.checked = state.fields[i]; else f.value = state.fields[i]; });
+  if (saved.closing) closingForm.requestSubmit();
+  if (saved.habits) form.requestSubmit();
+  Object.assign(firstTry, saved);
+  updateSubmitState();
+  if (state.unitSent) $('submitUnit').click();
+}
+restoreAnswers();
+// Save after every answer, check or submit (after the page's own handlers have run)
+['click', 'change', 'input', 'submit'].forEach((type) => document.addEventListener(type, () => setTimeout(saveAnswers), true));
+$('resetAnswers').addEventListener('click', () => {
+  resetting = true;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* nothing stored */ }
+  window.location.reload();
+});
