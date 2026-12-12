@@ -563,6 +563,8 @@ function applyFold() {
   // Phone: move the submit block into the summary accordion; wider screens: back to its own panel
   $(phone.matches ? 'summary-body' : 'submit-unit').append($('submitInner'));
   $('submit-unit').hidden = phone.matches;
+  // Phone: the care video joins the causes video (videos only, less scrolling); wider screens: back in its card
+  $(phone.matches ? 'causesPhone' : 'careVideoSlot').append($('careVideoBlock'));
   foldable.forEach((f) => {
     f.body.classList.toggle('collapse', phone.matches);
     f.body.classList.remove('show');
